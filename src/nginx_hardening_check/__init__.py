@@ -1,4 +1,4 @@
-"""Audit nginx configuration files offline."""
+"""Audit nginx configuration hardening offline."""
 
 __version__ = "0.1.0"
 
