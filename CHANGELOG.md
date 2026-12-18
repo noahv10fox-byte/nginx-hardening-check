@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.3.0] - 2026-12-18
+
+### Added
+
+- Added `insecure_proxy_tls`, `ssl_session_tickets_enabled`, `ssl_stapling_off`, `missing_nosniff`, and `missing_frame_options` rules.
+- Extended `server_tokens_exposed` to cover the `build` value and recognized CSP `frame-ancestors` for frame protection.
+- Added `--config` JSON settings and `--correlate` cross-finding correlation.
+- Added severity summary trailer in text output and documented exit codes 0/1/2.
+
+### Changed
+
+- Added gate tests for external config, correlations, severity overrides, and exit codes; all repositories stay above 90% branch coverage.
+- Updated README with new formats, rules, config examples, and declared limits.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
@@ -20,5 +34,6 @@ All notable changes to this project are documented in this file.
 
 Initial release.
 
+[0.3.0]: https://github.com/noahv10fox-byte/nginx-hardening-check/releases/tag/v0.3.0
 [0.2.0]: https://github.com/noahv10fox-byte/nginx-hardening-check/releases/tag/v0.2.0
 [0.1.0]: https://github.com/noahv10fox-byte/nginx-hardening-check/releases/tag/v0.1.0

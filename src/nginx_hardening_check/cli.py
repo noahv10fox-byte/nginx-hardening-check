@@ -11,7 +11,12 @@ from typing import Any
 
 from nginx_hardening_check import __version__
 from nginx_hardening_check.analyzer import analyze
-from nginx_hardening_check.gate import add_common_arguments, finish_output
+from nginx_hardening_check.gate import (
+    add_common_arguments,
+    finish_output,
+    load_config,
+    resolve_min_severity,
+)
 from nginx_hardening_check.parser import (
     ParsedNginx,
     looks_like_dump,
@@ -105,6 +110,12 @@ def _load_file(
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    try:
+        config = load_config(args.config)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    min_severity = resolve_min_severity(args, config)
     parsed = ParsedNginx()
     errors: list[dict[str, str]] = []
     scanned = 0
@@ -131,7 +142,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"warning: {raw_path}: {exc}", file=sys.stderr)
         else:
             merge(parsed, parse_text(text, source=raw_path))
-    result = analyze(parsed.directives, min_severity=args.min_severity)
+    result = analyze(parsed.directives, min_severity=min_severity)
     result["summary"]["blocks"] = parsed.blocks
     result["summary"]["malformed_lines"] = len(parsed.malformed_lines)
     return finish_output(
@@ -142,4 +153,5 @@ def main(argv: Sequence[str] | None = None) -> int:
         render_text,
         scanned=scanned,
         errors=errors,
+        config=config,
     )

@@ -64,8 +64,14 @@ def analyze(directives: list[Directive], min_severity: str = "low") -> dict[str,
             hit("insecure_tls_protocol", directive)
         if name == "ssl_ciphers" and weak_cipher_spec(" ".join(directive.args)):
             hit("weak_cipher", directive)
-        if name == "server_tokens" and first == "on":
+        if name == "server_tokens" and first in {"on", "build"}:
             hit("server_tokens_exposed", directive)
+        if name == "proxy_ssl_protocols" and any(arg in INSECURE_PROTOCOLS for arg in args):
+            hit("insecure_proxy_tls", directive)
+        if name == "ssl_session_tickets" and first == "on":
+            hit("ssl_session_tickets_enabled", directive)
+        if name == "ssl_stapling" and first == "off":
+            hit("ssl_stapling_off", directive)
         if name == "autoindex" and first == "on":
             hit("autoindex_enabled", directive)
         if name == "proxy_ssl_verify" and first == "off":
@@ -121,6 +127,28 @@ def analyze(directives: list[Directive], min_severity: str = "low") -> dict[str,
     if ssl_directives and not has_hsts:
         hit("missing_hsts", ssl_directives[0])
 
+    header_names = {
+        directive.args[0].lower()
+        for directive in directives
+        if directive.name == "add_header" and directive.args
+    }
+    has_frame_ancestors = any(
+        directive.name == "add_header"
+        and len(directive.args) >= 2
+        and directive.args[0].lower() in CSP_HEADERS
+        and "frame-ancestors" in " ".join(directive.args[1:]).lower()
+        for directive in directives
+    )
+    server_markers = [
+        directive
+        for directive in directives
+        if directive.name in {"listen", "server_name", "server"}
+    ]
+    if server_markers and "x-content-type-options" not in header_names:
+        hit("missing_nosniff", server_markers[0])
+    if server_markers and "x-frame-options" not in header_names and not has_frame_ancestors:
+        hit("missing_frame_options", server_markers[0])
+
     meta = {
         "insecure_tls_protocol": ("high", "SSLv2, SSLv3, TLSv1.0 or TLSv1.1 is enabled"),
         "weak_cipher": ("medium", "ssl_ciphers enables a weak cipher token"),
@@ -144,6 +172,14 @@ def analyze(directives: list[Directive], min_severity: str = "low") -> dict[str,
         "proxy_buffering_off": ("low", "proxy_buffering is off, which can tie up slow clients"),
         "server_name_in_redirect_on": ("low", "server_name_in_redirect is set to on"),
         "missing_hsts": ("medium", "TLS is configured but no HSTS header is added"),
+        "insecure_proxy_tls": ("high", "proxy_ssl_protocols enables SSLv3, TLSv1.0, or TLSv1.1"),
+        "ssl_session_tickets_enabled": ("low", "ssl_session_tickets is explicitly on"),
+        "ssl_stapling_off": ("low", "ssl_stapling is explicitly off"),
+        "missing_nosniff": ("low", "no X-Content-Type-Options: nosniff header is configured"),
+        "missing_frame_options": (
+            "low",
+            "no X-Frame-Options or CSP frame-ancestors header is configured",
+        ),
     }
     threshold = SEVERITY_RANK.get(min_severity, 2)
     findings: list[dict[str, Any]] = []

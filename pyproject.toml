@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nginx-hardening-check"
-version = "0.2.0"
-description = "Offline audit of nginx configuration for weak TLS protocols and ciphers, token exposure, directory listing, body limits and logging gaps."
+version = "0.3.0"
+description = "Offline audit of nginx configuration and nginx -T dumps for weak TLS protocols and ciphers, token exposure, missing security headers, body limits and logging gaps."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Ciberespai Team" }]
-keywords = ["nginx", "hardening", "tls", "audit", "configuration", "security", "cli"]
+keywords = ["nginx", "hardening", "tls", "audit", "configuration", "security", "cli", "sarif", "correlation", "ci"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
