@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nginx-hardening-check"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline audit of nginx configuration for weak TLS protocols and ciphers, token exposure, directory listing, body limits and logging gaps."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -46,7 +46,7 @@ nginx_hardening_check = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=nginx_hardening_check --cov-branch --cov-report=term-missing --cov-fail-under=85"
+addopts = "--cov=nginx_hardening_check --cov-branch --cov-report=term-missing --cov-fail-under=90"
 pythonpath = ["src"]
 
 [tool.coverage.run]

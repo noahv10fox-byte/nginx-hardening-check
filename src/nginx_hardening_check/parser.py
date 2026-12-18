@@ -174,6 +174,43 @@ def parse_text(text: str, source: str = "<stdin>") -> ParsedNginx:
     return parsed
 
 
+DUMP_MARKER = "# configuration file "
+
+
+def looks_like_dump(text: str) -> bool:
+    """Return True when text contains an nginx -T file marker."""
+
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if line.startswith(DUMP_MARKER) and line.endswith(":"):
+            return True
+    return False
+
+
+def parse_dump(text: str, source: str = "<stdin>") -> ParsedNginx:
+    """Parse combined ``nginx -T`` output, keeping per-file source and line numbers."""
+
+    parsed = ParsedNginx()
+    current_source = source
+    buffer: list[str] = []
+
+    def flush() -> None:
+        if not any(line.strip() for line in buffer):
+            return
+        merge(parsed, parse_text("\n".join(buffer), source=current_source))
+
+    for raw_line in text.splitlines():
+        stripped = raw_line.strip()
+        if stripped.startswith(DUMP_MARKER) and stripped.endswith(":"):
+            flush()
+            buffer = []
+            current_source = stripped[len(DUMP_MARKER) : -1].strip() or source
+            continue
+        buffer.append(raw_line)
+    flush()
+    return parsed
+
+
 def merge(parsed: ParsedNginx, other: ParsedNginx) -> None:
     """Append directives, block count and malformed lines from another file."""
 
